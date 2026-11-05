@@ -1,0 +1,17 @@
+services:
+  facturaof1-firmas:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      args:
+        VITE_API_URL: ${VITE_API_URL:-http://localhost:18000/api}
+        VITE_APP_TARGET: facturaof1-firmas
+        VITE_ENABLE_PWA: "false"
+        VITE_FACTURAOF1_URL: ${VITE_FACTURAOF1_URL:-http://localhost:5176}
+        VITE_OF1_ADMIN_URL: ${VITE_OF1_ADMIN_URL:-http://localhost:5177}
+        VITE_FIRMADOR_URL: ${VITE_FIRMADOR_URL:-http://localhost:5178}
+        VITE_FIRMAS_URL: ${VITE_FIRMAS_URL:-http://localhost:5179}
+    container_name: ${FIRMAS_WEB_CONTAINER_NAME:-facturaof1-firmas}
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:${FIRMAS_WEB_PORT:-5179}:80"
