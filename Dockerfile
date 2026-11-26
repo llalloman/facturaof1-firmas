@@ -8,7 +8,7 @@ RUN npm ci
 
 COPY . ./
 
-ARG VITE_API_URL=http://localhost:18000/api
+ARG VITE_API_URL=/api
 ARG VITE_APP_TARGET=facturaof1-firmas
 ARG VITE_ENABLE_PWA=false
 ARG VITE_FACTURAOF1_URL=http://localhost:5176
@@ -25,9 +25,12 @@ ENV VITE_FIRMAS_URL=${VITE_FIRMAS_URL}
 
 RUN npm run build
 
-FROM nginx:1.27-alpine AS runtime
+FROM node:22-alpine AS runtime
 
-COPY docker/nginx.conf /etc/nginx/conf.d/default.conf
+RUN apk add --no-cache nginx
+
+COPY docker/nginx.conf /etc/nginx/http.d/default.conf
+COPY docker/api-proxy/proxy.mjs /opt/of1-proxy/proxy.mjs
 COPY --from=build /app/dist /usr/share/nginx/html
 
 EXPOSE 80
@@ -35,4 +38,4 @@ EXPOSE 80
 HEALTHCHECK --interval=30s --timeout=5s --retries=3 \
   CMD wget --no-verbose --tries=1 --spider http://127.0.0.1/ || exit 1
 
-CMD ["nginx", "-g", "daemon off;"]
+CMD ["sh", "-c", "nginx && exec node /opt/of1-proxy/proxy.mjs"]

@@ -1,0 +1,23 @@
+name: FacturaOF1 Firmas CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  test-and-build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+      - run: npm ci
+      - run: node --test docker/api-proxy/proxy.check.mjs
+      - run: node --check docker/api-proxy/proxy.mjs
+      - run: npm run build
+        env:
+          VITE_APP_TARGET: facturaof1-firmas
+          VITE_API_URL: /api

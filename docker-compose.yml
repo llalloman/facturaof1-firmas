@@ -4,7 +4,7 @@ services:
       context: .
       dockerfile: Dockerfile
       args:
-        VITE_API_URL: ${VITE_API_URL:-http://localhost:18000/api}
+        VITE_API_URL: ${VITE_API_URL:-/api}
         VITE_APP_TARGET: facturaof1-firmas
         VITE_ENABLE_PWA: "false"
         VITE_FACTURAOF1_URL: ${VITE_FACTURAOF1_URL:-http://localhost:5176}
@@ -13,5 +13,10 @@ services:
         VITE_FIRMAS_URL: ${VITE_FIRMAS_URL:-http://localhost:5179}
     container_name: ${FIRMAS_WEB_CONTAINER_NAME:-facturaof1-firmas}
     restart: unless-stopped
+    environment:
+      BACKEND_URL: ${LOCAL_BACKEND_URL:-http://host.docker.internal:18000}
+      BACKEND_AUTH: none
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
     ports:
       - "127.0.0.1:${FIRMAS_WEB_PORT:-5179}:80"
