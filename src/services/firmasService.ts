@@ -1,5 +1,4 @@
 import apiClient from './apiClient';
-import type { CuentaBancaria } from './bancosService';
 
 export type TipoSolicitudFirma = 'PERSONA_NATURAL' | 'REPRESENTANTE_LEGAL' | 'MIEMBRO_EMPRESA';
 export type VigenciaFirma = '7_DIAS' | '15_DIAS' | '1_MES' | '1_ANIO' | '2_ANIOS' | '3_ANIOS' | '4_ANIOS' | '5_ANIOS';
@@ -344,82 +343,8 @@ export const firmasService = {
     return normalizeList<PrecioFirma>(data);
   },
 
-  listPreciosFirma: async (): Promise<PrecioFirma[]> => {
-    const { data } = await apiClient.get('/firmas/precios/');
-    return normalizeList<PrecioFirma>(data);
-  },
-
-  updatePrecioFirma: async (id: number, payload: Partial<PrecioFirma>): Promise<PrecioFirma> => {
-    const { data } = await apiClient.patch(`/firmas/precios/${id}/`, payload);
-    return data;
-  },
-
-  listPromocionesFirma: async (): Promise<PromocionFirma[]> => {
-    const { data } = await apiClient.get('/firmas/promociones/');
-    return normalizeList<PromocionFirma>(data);
-  },
-
-  createPromocionFirma: async (payload: PromocionFirma): Promise<PromocionFirma> => {
-    const { data } = await apiClient.post('/firmas/promociones/', payload);
-    return data;
-  },
-
-  createPromocionesFirma: async (payload: PromocionFirmaBulkPayload): Promise<PromocionFirma[]> => {
-    const { data } = await apiClient.post('/firmas/promociones/crear-multiples/', payload);
-    return normalizeList<PromocionFirma>(data);
-  },
-
-  updatePromocionFirma: async (id: number, payload: Partial<PromocionFirma>): Promise<PromocionFirma> => {
-    const { data } = await apiClient.patch(`/firmas/promociones/${id}/`, payload);
-    return data;
-  },
-
-  deletePromocionFirma: async (id: number): Promise<void> => {
-    await apiClient.delete(`/firmas/promociones/${id}/`);
-  },
-
-  listCuponesFirma: async (): Promise<CuponFirma[]> => {
-    const { data } = await apiClient.get('/firmas/cupones/');
-    return normalizeList<CuponFirma>(data);
-  },
-
-  createCuponFirma: async (payload: CuponFirma): Promise<CuponFirma> => {
-    const { data } = await apiClient.post('/firmas/cupones/', payload);
-    return data;
-  },
-
-  updateCuponFirma: async (id: number, payload: Partial<CuponFirma>): Promise<CuponFirma> => {
-    const { data } = await apiClient.patch(`/firmas/cupones/${id}/`, payload);
-    return data;
-  },
-
-  deleteCuponFirma: async (id: number): Promise<void> => {
-    await apiClient.delete(`/firmas/cupones/${id}/`);
-  },
-
   validateCuponFirma: async (payload: { code: string; validity: VigenciaFirma; identification?: string; email?: string; phone?: string }): Promise<CuponFirmaQuote> => {
     const { data } = await apiClient.post('/firmas/cupones-publicos/validar/', payload);
-    return data;
-  },
-
-  list: async (filters: SolicitudFirmaFilters = {}): Promise<SolicitudFirma[]> => {
-    const params = Object.fromEntries(Object.entries(filters).filter(([, value]) => value));
-    const { data } = await apiClient.get('/firmas/solicitudes/', { params });
-    return normalizeList<SolicitudFirma>(data);
-  },
-
-  listTransferPaymentAccounts: async (): Promise<CuentaBancaria[]> => {
-    const { data } = await apiClient.get('/firmas/cuentas-pago-transferencia/');
-    return normalizeList<CuentaBancaria>(data);
-  },
-
-  get: async (id: number): Promise<SolicitudFirma> => {
-    const { data } = await apiClient.get(`/firmas/solicitudes/${id}/`);
-    return data;
-  },
-
-  create: async (payload: Partial<SolicitudFirma>): Promise<SolicitudFirma> => {
-    const { data } = await apiClient.post('/firmas/solicitudes/', payload);
     return data;
   },
 
@@ -477,40 +402,4 @@ export const firmasService = {
     return data;
   },
 
-  update: async (id: number, payload: Partial<SolicitudFirma>): Promise<SolicitudFirma> => {
-    const { data } = await apiClient.patch(`/firmas/solicitudes/${id}/`, payload);
-    return data;
-  },
-
-  changeStatus: async (id: number, payload: { status: EstadoSolicitudFirma; comment?: string; rejected_reason?: string; provider_request_id?: string }): Promise<SolicitudFirma> => {
-    const { data } = await apiClient.post(`/firmas/solicitudes/${id}/cambiar_estado/`, payload);
-    return data;
-  },
-
-  markTransferPayment: async (id: number, payload: {
-    cuenta_bancaria: number;
-    amount: string;
-    fecha_pago?: string;
-    referencia?: string;
-    observacion?: string;
-    confirmado: boolean;
-  }): Promise<SolicitudFirma> => {
-    const { data } = await apiClient.post(`/firmas/solicitudes/${id}/marcar_pago_transferencia/`, payload);
-    return data;
-  },
-
-  uploadDocument: async (id: number, documentType: string, file: File): Promise<DocumentoSolicitudFirma> => {
-    const formData = new FormData();
-    formData.append('document_type', documentType);
-    formData.append('file', file);
-    const { data } = await apiClient.post(`/firmas/solicitudes/${id}/documentos/`, formData);
-    return data;
-  },
-
-  downloadDocument: async (id: number): Promise<Blob> => {
-    const { data } = await apiClient.get(`/firmas/documentos/${id}/descargar/`, {
-      responseType: 'blob',
-    });
-    return data;
-  },
 };

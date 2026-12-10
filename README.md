@@ -1,14 +1,14 @@
 # OF1 Firmas Electrónicas
 
-Frontend independiente para solicitudes comerciales de certificados de firma
-electrónica: formulario público, consulta de solicitudes, precios, promociones
-y cupones. Consume el API central de `facturaof1-back`; no mantiene una base de
-datos propia. El módulo Django `apps.firmas` conserva solicitudes, pagos,
-documentos y reglas de negocio.
+Frontend público para solicitar certificados de firma electrónica y consultar
+el resultado del pago. Consume el API central de `facturaof1-back`; no mantiene
+una base de datos propia. El módulo Django `apps.firmas` conserva solicitudes,
+pagos, documentos y reglas de negocio.
 
-El acceso administrativo requiere una identidad de plataforma con el alcance
-`firmas` (o rol `ADMIN_GLOBAL` / `SUPER_ADMIN`). El API sigue siendo quien
-valida permisos en cada operación.
+La administración de solicitudes, precios, promociones y cupones está en
+`of1-admin-web` (`/firmas-electronicas`) y requiere una identidad de plataforma
+con el alcance `firmas` (o rol `ADMIN_GLOBAL` / `SUPER_ADMIN`). El API valida
+permisos en cada operación.
 
 ## Levantar en local
 
@@ -31,5 +31,5 @@ npm ci
 npm run build
 ```
 
-Rutas principales: `/solicitar-firma-electronica` para público y
-`/firmas-electronicas` para operación administrativa.
+Ruta pública principal: `/solicitar-firma-electronica`. Los enlaces antiguos a
+`/firmas-electronicas` redirigen a la consola de administración.

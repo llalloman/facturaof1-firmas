@@ -1,46 +1,41 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
-import { useAuthStore } from './store/authStore';
-import FirmaLayout from './components/FirmaLayout';
-import FirmasGuard from './components/FirmasGuard';
+import { useEffect } from 'react';
+import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import ToastContainer from './components/ToastContainer';
-import LoginPage from './pages/LoginPage';
-import RecuperarPasswordPage from './pages/RecuperarPasswordPage';
-import CambiarPasswordPage from './pages/CambiarPasswordPage';
-import VerificacionEmailPage from './pages/VerificacionEmailPage';
 import SolicitarFirmaElectronicaPage from './pages/public/SolicitarFirmaElectronicaPage';
 import FirmaPagoResultadoPage from './pages/public/FirmaPagoResultadoPage';
 import TerminosPage from './pages/legal/TerminosPage';
 import PrivacidadPage from './pages/legal/PrivacidadPage';
-import SolicitudesFirmaPage from './pages/firmas/SolicitudesFirmaPage';
-import PreciosFirmaPage from './pages/firmas/PreciosFirmaPage';
 
 const queryClient = new QueryClient({
   defaultOptions: { queries: { refetchOnWindowFocus: false, retry: 1 } },
 });
 
+function AdminRedirect() {
+  const location = useLocation();
+  const adminUrl = ((import.meta.env.VITE_OF1_ADMIN_URL as string | undefined) || 'http://localhost:5177').replace(/\/$/, '');
+  useEffect(() => {
+    window.location.replace(`${adminUrl}${location.pathname}${location.search}${location.hash}`);
+  }, [adminUrl, location]);
+  return <main className="flex min-h-screen items-center justify-center bg-slate-50 p-6 text-sm text-slate-600">Abriendo la consola de administración…</main>;
+}
+
 function AppRoutes() {
-  const isAuthenticated = useAuthStore((state) => state.isAuthenticated);
   return (
     <>
       <Routes>
-        <Route path="/" element={<Navigate to={isAuthenticated ? '/firmas-electronicas' : '/solicitar-firma-electronica'} replace />} />
-        <Route path="/login" element={isAuthenticated ? <Navigate to="/firmas-electronicas" replace /> : <LoginPage />} />
-        <Route path="/recuperar-password" element={<RecuperarPasswordPage />} />
-        <Route path="/cambiar-password" element={isAuthenticated ? <CambiarPasswordPage /> : <Navigate to="/login" replace />} />
-        <Route path="/verificar-email" element={isAuthenticated ? <VerificacionEmailPage /> : <Navigate to="/login" replace />} />
+        <Route path="/" element={<Navigate to="/solicitar-firma-electronica" replace />} />
+        <Route path="/login" element={<AdminRedirect />} />
+        <Route path="/recuperar-password" element={<AdminRedirect />} />
+        <Route path="/cambiar-password" element={<AdminRedirect />} />
+        <Route path="/verificar-email" element={<AdminRedirect />} />
         <Route path="/solicitar-firma-electronica" element={<SolicitarFirmaElectronicaPage />} />
         <Route path="/solicitar-firma-electronica/pago-confirmado" element={<FirmaPagoResultadoPage status="success" />} />
         <Route path="/solicitar-firma-electronica/pago-cancelado" element={<FirmaPagoResultadoPage status="cancelled" />} />
         <Route path="/solicitar-firma-electronica/pago-error" element={<FirmaPagoResultadoPage status="error" />} />
         <Route path="/terminos" element={<TerminosPage />} />
         <Route path="/privacidad" element={<PrivacidadPage />} />
-        <Route path="/firmas-electronicas" element={<FirmasGuard><FirmaLayout /></FirmasGuard>}>
-          <Route index element={<SolicitudesFirmaPage />} />
-          <Route path="precios" element={<PreciosFirmaPage />} />
-          <Route path="promociones" element={<PreciosFirmaPage />} />
-          <Route path="cupones" element={<PreciosFirmaPage />} />
-        </Route>
+        <Route path="/firmas-electronicas/*" element={<AdminRedirect />} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
       <ToastContainer />

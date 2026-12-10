@@ -638,14 +638,15 @@ export default function SolicitarFirmaElectronicaPage() {
     : '';
   const recoveredPaymentPaid = isPaymentPaid(recoveredLookup?.payment?.status);
   const shouldShowPaymentOptions = !recoveredLookup || !recoveredPaymentPaid;
+  const corporateUrl = (import.meta.env.VITE_CORPORATE_URL as string | undefined) || 'https://www.of1solutions.com';
 
   return (
     <div className="min-h-screen bg-slate-50 text-slate-900">
       <header className="border-b border-slate-200 bg-white">
         <div className="mx-auto flex max-w-7xl items-center justify-between px-4 py-4 sm:px-6 lg:px-8">
-          <Link to="/" className="flex items-center gap-3">
-            <img src="/logo-of1-1.png" alt="FacturaOF1 ERP" className="h-10 w-auto" />
-          </Link>
+          <a href={corporateUrl} className="flex items-center gap-3" aria-label="Ir al sitio de OF1 Solutions">
+            <img src="/logo-of1-1.png" alt="OF1 Solutions" className="h-10 w-auto" />
+          </a>
           <div className="flex items-center gap-2">
             {!confirmed && (
               <button
@@ -660,9 +661,9 @@ export default function SolicitarFirmaElectronicaPage() {
                 Consultar estado
               </button>
             )}
-            <Link to="/" className="rounded-lg border border-slate-200 px-4 py-2 text-sm font-semibold text-slate-600 hover:bg-slate-50">
-              Volver al inicio
-            </Link>
+            <a href={corporateUrl} className="hidden rounded-lg border border-slate-200 px-4 py-2 text-sm font-semibold text-slate-600 hover:bg-slate-50 sm:inline-flex">
+              Sitio OF1
+            </a>
           </div>
         </div>
       </header>
@@ -751,15 +752,16 @@ export default function SolicitarFirmaElectronicaPage() {
               className="absolute inset-0 cursor-default"
               onClick={() => setShowLookup(false)}
             />
-            <section className="relative w-full max-w-3xl rounded-2xl bg-white p-5 shadow-2xl">
+            <section role="dialog" aria-modal="true" aria-labelledby="consulta-solicitud-titulo" className="relative max-h-[calc(100vh-3rem)] w-full max-w-3xl overflow-y-auto rounded-2xl bg-white p-5 shadow-2xl">
               <div className="mb-4 flex items-start justify-between gap-4">
                 <div>
                   <p className="text-xs font-bold uppercase tracking-wide text-blue-600">Estado de solicitud</p>
-                  <h2 className="mt-1 text-lg font-black text-slate-950">Consultar solicitud registrada</h2>
+                  <h2 id="consulta-solicitud-titulo" className="mt-1 text-lg font-black text-slate-950">Consultar solicitud registrada</h2>
                   <p className="mt-1 text-sm leading-6 text-slate-500">Ingresa el código de solicitud y un dato registrado.</p>
                 </div>
                 <button
                   type="button"
+                  aria-label="Cerrar consulta de solicitud"
                   onClick={() => setShowLookup(false)}
                   className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-slate-200 text-slate-500 hover:bg-slate-50"
                 >
@@ -1445,11 +1447,14 @@ function PublicLegalFooter() {
 
 function StepIndicator({ current }: { current: number }) {
   return (
-    <div className="grid grid-cols-4 gap-2">
+    <div aria-label="Progreso de la solicitud">
+      <p className="mb-2 text-sm font-semibold text-slate-700 sm:hidden">Paso {current + 1} de {steps.length}: {steps[current]}</p>
+      <div className="mb-3 h-1.5 overflow-hidden rounded-full bg-slate-200 sm:hidden"><div className="h-full rounded-full bg-blue-600 transition-all" style={{ width: `${((current + 1) / steps.length) * 100}%` }} /></div>
+      <div className="hidden grid-cols-4 gap-2 sm:grid">
       {steps.map((label, index) => {
         const active = index <= current;
         return (
-          <div key={label} className={`flex min-h-[3.25rem] items-center gap-2 rounded-xl border px-3 py-2 ${active ? 'border-blue-200 bg-blue-50' : 'border-slate-200 bg-white'}`}>
+          <div key={label} aria-current={index === current ? 'step' : undefined} className={`flex min-h-[3.25rem] items-center gap-2 rounded-xl border px-3 py-2 ${active ? 'border-blue-200 bg-blue-50' : 'border-slate-200 bg-white'}`}>
             <div className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-xs font-bold ${active ? 'bg-blue-600 text-white' : 'bg-slate-200 text-slate-500'}`}>
               {index < current ? <Check size={15} /> : index + 1}
             </div>
@@ -1457,6 +1462,7 @@ function StepIndicator({ current }: { current: number }) {
           </div>
         );
       })}
+      </div>
     </div>
   );
 }
