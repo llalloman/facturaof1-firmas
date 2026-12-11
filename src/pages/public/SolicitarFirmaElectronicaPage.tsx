@@ -736,14 +736,6 @@ export default function SolicitarFirmaElectronicaPage() {
           </div>
         )}
 
-        <section className="mb-7 hidden">
-          <p className="text-sm font-bold uppercase text-blue-600">Firma electrónica</p>
-          <h1 className="mt-2 text-3xl font-black text-slate-950">Solicitud de firma electrónica</h1>
-          <p className="mt-2 max-w-3xl text-sm leading-6 text-slate-600">
-            Completa los datos y documentos requeridos. Al finalizar recibirás un número de solicitud para confirmar el pago por WhatsApp.
-          </p>
-        </section>
-
         {!confirmed && showLookup && (
           <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 px-4 py-6">
             <button
@@ -1447,23 +1439,24 @@ function PublicLegalFooter() {
 
 function StepIndicator({ current }: { current: number }) {
   return (
-    <div aria-label="Progreso de la solicitud">
+    <nav aria-label="Progreso de la solicitud">
       <p className="mb-2 text-sm font-semibold text-slate-700 sm:hidden">Paso {current + 1} de {steps.length}: {steps[current]}</p>
-      <div className="mb-3 h-1.5 overflow-hidden rounded-full bg-slate-200 sm:hidden"><div className="h-full rounded-full bg-blue-600 transition-all" style={{ width: `${((current + 1) / steps.length) * 100}%` }} /></div>
-      <div className="hidden grid-cols-4 gap-2 sm:grid">
+      <div role="progressbar" aria-label="Avance de la solicitud" aria-valuemin={0} aria-valuemax={steps.length} aria-valuenow={current + 1} className="mb-3 h-1.5 overflow-hidden rounded-full bg-slate-200 sm:hidden"><div className="h-full rounded-full bg-blue-600 transition-all" style={{ width: `${((current + 1) / steps.length) * 100}%` }} /></div>
+      <ol className="hidden grid-cols-4 gap-2 sm:grid">
       {steps.map((label, index) => {
-        const active = index <= current;
+        const active = index === current;
+        const complete = index < current;
         return (
-          <div key={label} aria-current={index === current ? 'step' : undefined} className={`flex min-h-[3.25rem] items-center gap-2 rounded-xl border px-3 py-2 ${active ? 'border-blue-200 bg-blue-50' : 'border-slate-200 bg-white'}`}>
-            <div className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-xs font-bold ${active ? 'bg-blue-600 text-white' : 'bg-slate-200 text-slate-500'}`}>
-              {index < current ? <Check size={15} /> : index + 1}
+          <li key={label} aria-current={active ? 'step' : undefined} className={`flex min-h-[3.25rem] items-center gap-2 rounded-xl border px-3 py-2 ${active ? 'border-blue-300 bg-blue-50 shadow-sm' : complete ? 'border-emerald-200 bg-emerald-50/60' : 'border-slate-200 bg-white'}`}>
+            <div className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-xs font-bold ${active ? 'bg-blue-600 text-white' : complete ? 'bg-emerald-600 text-white' : 'bg-slate-200 text-slate-500'}`}>
+              {complete ? <Check size={15} /> : index + 1}
             </div>
-            <p className={`truncate text-xs font-bold sm:text-sm ${active ? 'text-blue-900' : 'text-slate-500'}`}>{label}</p>
-          </div>
+            <span className={`truncate text-xs font-bold sm:text-sm ${active ? 'text-blue-900' : complete ? 'text-emerald-900' : 'text-slate-500'}`}>{label}</span>
+          </li>
         );
       })}
-      </div>
-    </div>
+      </ol>
+    </nav>
   );
 }
 
