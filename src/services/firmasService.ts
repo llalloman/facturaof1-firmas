@@ -217,7 +217,8 @@ export type DocumentoPublicoFirma =
   | 'aceptacion_nombramiento'
   | 'carta_autorizacion'
   | 'cedula_representante'
-  | 'documento_adicional';
+  | 'documento_adicional'
+  | 'video_autorizacion';
 
 export type SolicitudFirmaPublicPayload = Partial<SolicitudFirma> & {
   coupon_code?: string;
@@ -317,6 +318,7 @@ const publicDocumentTypeMap: Record<DocumentoPublicoFirma, string> = {
   carta_autorizacion: 'CARTA_AUTORIZACION',
   cedula_representante: 'CEDULA_REPRESENTANTE',
   documento_adicional: 'DOCUMENTO_ADICIONAL',
+  video_autorizacion: 'VIDEO_AUTORIZACION',
 };
 
 export type PlanInteresDemo = 'BASICO' | 'PROFESIONAL' | 'EMPRESARIAL' | 'NO_SEGURO';

@@ -18,6 +18,7 @@ import {
   X,
 } from 'lucide-react';
 import { Link, useSearchParams } from 'react-router-dom';
+import { requiresSeniorVideo } from '../../utils/seniorVideo';
 import {
   firmasService,
   type CuponFirmaQuote,
@@ -179,8 +180,9 @@ const paymentMethodLabel = (payment?: PublicSignatureLookupResponse['payment']) 
 };
 const fileSizeMb = (file: File) => (file.size / 1024 / 1024).toFixed(2);
 const getFileExtension = (fileName: string) => fileName.split('.').pop()?.toLowerCase() ?? '';
-const isAllowedDocumentFile = (file: File) => {
+const isAllowedDocumentFile = (file: File, key?: string) => {
   const extension = getFileExtension(file.name);
+  if (key === 'video_autorizacion') return extension === 'mp4' && (!file.type || file.type === 'video/mp4');
   return allowedDocumentExtensions.includes(extension) && (!file.type || allowedDocumentMimeTypes.includes(file.type));
 };
 
@@ -242,6 +244,8 @@ type DocumentConfig = {
   helper: string;
   required?: boolean;
 };
+
+const seniorVideoDoc: DocumentConfig = { key: 'video_autorizacion', label: 'Video de autorización', helper: 'Archivo MP4 de máximo 15 MB.', required: true };
 
 const naturalDocs: DocumentConfig[] = [
   { key: 'cedula_anverso', label: 'Cédula frontal', helper: 'Foto del lado frontal. JPG o PNG.', required: true },
@@ -406,14 +410,15 @@ export default function SolicitarFirmaElectronicaPage() {
   const isMemberRequest = form.request_type === 'MIEMBRO_EMPRESA';
   const cantonesDisponibles = form.province ? (ecuadorLocations[form.province] ?? []) : [];
   const invalid = (field: keyof SolicitudFirmaPublicPayload) => invalidFields.has(String(field));
+  const seniorVideoRequired = requiresSeniorVideo(form.birth_date);
   const documentConfig = useMemo(() => {
-    if (form.request_type === 'MIEMBRO_EMPRESA') return companyDocs;
-    if (form.request_type === 'REPRESENTANTE_LEGAL') return legalDocs;
-    return naturalDocs;
-  }, [form.request_type]);
-  const uploadedDocs = Object.values(form.archivos ?? {}).filter(Boolean).length;
-  const requiredDocs = documentConfig.filter((doc) => doc.required).length;
-  const uploadedRequiredDocs = documentConfig.filter((doc) => doc.required && form.archivos?.[doc.key]).length;
+    const documents = form.request_type === 'MIEMBRO_EMPRESA' ? companyDocs : form.request_type === 'REPRESENTANTE_LEGAL' ? legalDocs : naturalDocs;
+    return seniorVideoRequired ? [...documents, seniorVideoDoc] : documents;
+  }, [form.request_type, seniorVideoRequired]);
+  const documentStepConfig = documentConfig.filter((doc) => doc.key !== 'video_autorizacion');
+  const uploadedDocs = documentConfig.filter((doc) => form.archivos?.[doc.key]).length;
+  const requiredDocs = documentStepConfig.filter((doc) => doc.required).length;
+  const uploadedRequiredDocs = documentStepConfig.filter((doc) => doc.required && form.archivos?.[doc.key]).length;
 
   const setField = (field: keyof SolicitudFirmaPublicPayload, value: unknown) => {
     setInvalidFields((current) => {
@@ -435,6 +440,9 @@ export default function SolicitarFirmaElectronicaPage() {
         next.company_unit = value === 'PERSONA_NATURAL' ? '' : next.company_unit;
         next.applicant_position = value === 'PERSONA_NATURAL' ? '' : next.applicant_position;
         next.request_reason = value === 'PERSONA_NATURAL' ? '' : next.request_reason;
+      }
+      if (field === 'birth_date' && !requiresSeniorVideo(String(value))) {
+        next.archivos = { ...(next.archivos ?? {}), video_autorizacion: null };
       }
       if (field === 'identification' && next.request_type === 'PERSONA_NATURAL' && next.has_ruc) {
         next.ruc = buildNaturalRuc(String(normalized));
@@ -462,7 +470,11 @@ export default function SolicitarFirmaElectronicaPage() {
 
   const setFile = (key: DocumentoPublicoFirma, file: File | null) => {
     setError('');
-    if (file && !isAllowedDocumentFile(file)) {
+    if (file && !isAllowedDocumentFile(file, key)) {
+      if (key === 'video_autorizacion') {
+        setError('El video de autorización debe ser un archivo MP4.');
+        return;
+      }
       setError(`El archivo "${file.name}" no tiene un formato permitido. Sube un PDF, JPG o PNG.`);
       return;
     }
@@ -470,6 +482,12 @@ export default function SolicitarFirmaElectronicaPage() {
       setError(`El archivo "${file.name}" pesa ${fileSizeMb(file)} MB. El máximo permitido es ${maxDocumentSizeMb} MB por archivo.`);
       return;
     }
+    setInvalidFields((current) => {
+      if (!current.has(key)) return current;
+      const nextInvalid = new Set(current);
+      nextInvalid.delete(key);
+      return nextInvalid;
+    });
     setForm((prev) => ({
       ...prev,
       archivos: { ...(prev.archivos ?? {}), [key]: file },
@@ -538,16 +556,25 @@ export default function SolicitarFirmaElectronicaPage() {
         setError('Completa los campos obligatorios marcados en rojo para continuar.');
         return false;
       }
+      if (seniorVideoRequired && !form.archivos?.video_autorizacion) {
+        setInvalidFields(new Set(['video_autorizacion']));
+        setError('Debes cargar un video MP4 de autorización para solicitantes mayores de 64 años.');
+        return false;
+      }
     }
     if (step === 1) {
-      const missing = documentConfig.filter((doc) => doc.required && !form.archivos?.[doc.key]);
+      const missing = documentStepConfig.filter((doc) => doc.required && !form.archivos?.[doc.key]);
       if (missing.length) {
         setError(`Falta cargar: ${missing.map((item) => item.label).join(', ')}.`);
         return false;
       }
-      const invalidFile = Object.values(form.archivos ?? {}).find((file) => file && (!isAllowedDocumentFile(file) || file.size > maxDocumentSizeBytes));
+      const invalidFile = Object.entries(form.archivos ?? {}).find(([key, file]) => file && (!isAllowedDocumentFile(file, key) || file.size > maxDocumentSizeBytes));
       if (invalidFile) {
-        setError(`Revisa el archivo "${invalidFile.name}". Solo se permiten PDF, JPG o PNG de máximo ${maxDocumentSizeMb} MB.`);
+        if (invalidFile[0] === 'video_autorizacion') {
+          setError('El video de autorización debe ser MP4 y pesar máximo 15 MB.');
+          return false;
+        }
+        setError(`Revisa el archivo "${invalidFile[1]?.name}". Solo se permiten PDF, JPG o PNG de máximo ${maxDocumentSizeMb} MB.`);
         return false;
       }
     }
@@ -839,6 +866,12 @@ export default function SolicitarFirmaElectronicaPage() {
                 <Field label="Fecha de nacimiento *" invalid={invalid('birth_date')}>
                   <input type="date" className={fieldInputClass(invalid('birth_date'))} value={form.birth_date ?? ''} onChange={(e) => setField('birth_date', e.target.value)} />
                 </Field>
+                {seniorVideoRequired && (
+                  <div className="md:col-span-3 rounded-2xl border border-blue-200 bg-blue-50/60 p-4 sm:p-5">
+                    <p className="mb-3 text-sm leading-6 text-blue-900">Por tener más de 64 años, debes adjuntar un video de autorización en formato MP4 antes de continuar.</p>
+                    <FileDrop config={seniorVideoDoc} file={form.archivos?.video_autorizacion ?? null} onFile={(file) => setFile('video_autorizacion', file)} />
+                  </div>
+                )}
                 <Field label="Nacionalidad *" invalid={invalid('nationality')}>
                   <input className={fieldInputClass(invalid('nationality'))} value={form.nationality ?? ''} onChange={(e) => setField('nationality', e.target.value)} />
                 </Field>
@@ -948,7 +981,7 @@ export default function SolicitarFirmaElectronicaPage() {
             <div className="space-y-5">
               <StepTitle title="Paso 2 - Documentos" subtitle={`${uploadedRequiredDocs} de ${requiredDocs} documentos obligatorios cargados. En el resumen podrás revisar la vista previa.`} />
               <div className="grid gap-5 md:grid-cols-2 xl:grid-cols-3">
-                {documentConfig.map((doc) => (
+                {documentStepConfig.map((doc) => (
                   <FileDrop
                     key={doc.key}
                     config={doc}
@@ -1557,7 +1590,7 @@ function FileDrop({ config, file, onFile }: { config: DocumentConfig; file: File
       </span>
       <input
         type="file"
-        accept=".pdf,.jpg,.jpeg,.png"
+        accept={config.key === 'video_autorizacion' ? '.mp4,video/mp4' : '.pdf,.jpg,.jpeg,.png'}
         className="hidden"
         onChange={(event) => {
           onFile(event.target.files?.[0] ?? null);
@@ -1574,8 +1607,8 @@ function FileDrop({ config, file, onFile }: { config: DocumentConfig; file: File
         ) : (
           <>
             <FileUp className="mb-3 text-blue-600" size={28} />
-            <p className="text-sm font-bold text-slate-800">Arrastra el archivo para cargar</p>
-            <p className="mt-1 text-xs text-slate-500">o clic aquí. Máximo 15 MB.</p>
+            <p className="text-sm font-bold text-slate-800">Selecciona el archivo</p>
+            <p className="mt-1 text-xs text-slate-500">{config.key === 'video_autorizacion' ? 'MP4' : 'PDF, JPG o PNG'} · Máximo 15 MB.</p>
           </>
         )}
       </div>
@@ -1593,6 +1626,7 @@ function DocumentPreviewCard({ label, required, file }: { label: string; require
   }, [previewUrl]);
 
   const isImage = Boolean(file?.type.startsWith('image/'));
+  const isVideo = file?.type === 'video/mp4' || file?.name.toLowerCase().endsWith('.mp4');
   const isPdf = file?.type === 'application/pdf' || file?.name.toLowerCase().endsWith('.pdf');
 
   return (
@@ -1610,6 +1644,8 @@ function DocumentPreviewCard({ label, required, file }: { label: string; require
         <div className="overflow-hidden rounded-lg border border-slate-200 bg-white">
           {isImage ? (
             <img src={previewUrl} alt={label} className="h-44 w-full object-contain" />
+          ) : isVideo ? (
+            <video src={previewUrl} controls preload="metadata" aria-label={label} className="h-44 w-full bg-slate-950 object-contain" />
           ) : isPdf ? (
             <div className="flex h-44 flex-col items-center justify-center gap-3">
               <FileUp className="text-red-500" size={32} />
