@@ -415,10 +415,9 @@ export default function SolicitarFirmaElectronicaPage() {
     const documents = form.request_type === 'MIEMBRO_EMPRESA' ? companyDocs : form.request_type === 'REPRESENTANTE_LEGAL' ? legalDocs : naturalDocs;
     return seniorVideoRequired ? [...documents, seniorVideoDoc] : documents;
   }, [form.request_type, seniorVideoRequired]);
-  const documentStepConfig = documentConfig.filter((doc) => doc.key !== 'video_autorizacion');
   const uploadedDocs = documentConfig.filter((doc) => form.archivos?.[doc.key]).length;
-  const requiredDocs = documentStepConfig.filter((doc) => doc.required).length;
-  const uploadedRequiredDocs = documentStepConfig.filter((doc) => doc.required && form.archivos?.[doc.key]).length;
+  const requiredDocs = documentConfig.filter((doc) => doc.required).length;
+  const uploadedRequiredDocs = documentConfig.filter((doc) => doc.required && form.archivos?.[doc.key]).length;
 
   const setField = (field: keyof SolicitudFirmaPublicPayload, value: unknown) => {
     setInvalidFields((current) => {
@@ -556,14 +555,9 @@ export default function SolicitarFirmaElectronicaPage() {
         setError('Completa los campos obligatorios marcados en rojo para continuar.');
         return false;
       }
-      if (seniorVideoRequired && !form.archivos?.video_autorizacion) {
-        setInvalidFields(new Set(['video_autorizacion']));
-        setError('Debes cargar un video MP4 de autorización para solicitantes mayores de 64 años.');
-        return false;
-      }
     }
     if (step === 1) {
-      const missing = documentStepConfig.filter((doc) => doc.required && !form.archivos?.[doc.key]);
+      const missing = documentConfig.filter((doc) => doc.required && !form.archivos?.[doc.key]);
       if (missing.length) {
         setError(`Falta cargar: ${missing.map((item) => item.label).join(', ')}.`);
         return false;
@@ -866,12 +860,6 @@ export default function SolicitarFirmaElectronicaPage() {
                 <Field label="Fecha de nacimiento *" invalid={invalid('birth_date')}>
                   <input type="date" className={fieldInputClass(invalid('birth_date'))} value={form.birth_date ?? ''} onChange={(e) => setField('birth_date', e.target.value)} />
                 </Field>
-                {seniorVideoRequired && (
-                  <div className="md:col-span-3 rounded-2xl border border-blue-200 bg-blue-50/60 p-4 sm:p-5">
-                    <p className="mb-3 text-sm leading-6 text-blue-900">Por tener más de 64 años, debes adjuntar un video de autorización en formato MP4 antes de continuar.</p>
-                    <FileDrop config={seniorVideoDoc} file={form.archivos?.video_autorizacion ?? null} onFile={(file) => setFile('video_autorizacion', file)} />
-                  </div>
-                )}
                 <Field label="Nacionalidad *" invalid={invalid('nationality')}>
                   <input className={fieldInputClass(invalid('nationality'))} value={form.nationality ?? ''} onChange={(e) => setField('nationality', e.target.value)} />
                 </Field>
@@ -980,8 +968,13 @@ export default function SolicitarFirmaElectronicaPage() {
           {step === 1 && (
             <div className="space-y-5">
               <StepTitle title="Paso 2 - Documentos" subtitle={`${uploadedRequiredDocs} de ${requiredDocs} documentos obligatorios cargados. En el resumen podrás revisar la vista previa.`} />
+              {seniorVideoRequired && (
+                <p className="rounded-2xl border border-blue-200 bg-blue-50/60 px-4 py-3 text-sm leading-6 text-blue-900">
+                  Por tener más de 64 años, adjunta aquí el video de autorización en formato MP4.
+                </p>
+              )}
               <div className="grid gap-5 md:grid-cols-2 xl:grid-cols-3">
-                {documentStepConfig.map((doc) => (
+                {documentConfig.map((doc) => (
                   <FileDrop
                     key={doc.key}
                     config={doc}
