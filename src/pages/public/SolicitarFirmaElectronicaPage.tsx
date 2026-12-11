@@ -641,9 +641,9 @@ export default function SolicitarFirmaElectronicaPage() {
   const corporateUrl = (import.meta.env.VITE_CORPORATE_URL as string | undefined) || 'https://www.of1solutions.com';
 
   return (
-    <div className="min-h-screen bg-slate-50 text-slate-900">
+    <div className="min-h-screen bg-[#f3f6f8] text-slate-900">
       <header className="border-b border-slate-200 bg-white">
-        <div className="mx-auto flex max-w-7xl items-center justify-between px-4 py-4 sm:px-6 lg:px-8">
+        <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-4 sm:px-6 lg:px-8">
           <a href={corporateUrl} className="flex items-center gap-3" aria-label="Ir al sitio de OF1 Solutions">
             <img src="/logo-of1-1.png" alt="OF1 Solutions" className="h-10 w-auto" />
           </a>
@@ -655,45 +655,43 @@ export default function SolicitarFirmaElectronicaPage() {
                   setError('');
                   setShowLookup(true);
                 }}
-                className="inline-flex items-center gap-2 rounded-lg border border-blue-200 bg-blue-50 px-3 py-2 text-sm font-semibold text-blue-700 hover:bg-blue-100"
+                className="inline-flex items-center gap-2 rounded-xl border border-slate-200 px-3 py-2.5 text-sm font-semibold text-slate-700 hover:border-blue-300 hover:text-blue-700"
               >
                 <FileCheck2 size={16} />
                 Consultar estado
               </button>
             )}
-            <a href={corporateUrl} className="hidden rounded-lg border border-slate-200 px-4 py-2 text-sm font-semibold text-slate-600 hover:bg-slate-50 sm:inline-flex">
+            <a href={corporateUrl} className="hidden rounded-xl px-3 py-2.5 text-sm font-medium text-slate-500 hover:text-blue-700 sm:inline-flex">
               Sitio OF1
             </a>
           </div>
         </div>
       </header>
 
-      <main className="mx-auto max-w-7xl px-4 py-5 sm:px-6 lg:px-8">
-        <section className="mb-4 overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
-          <div className="grid gap-0 lg:grid-cols-[1fr_240px]">
-            <div className="p-5 sm:p-6">
-              <p className="text-xs font-bold uppercase tracking-wide text-blue-600">Firma electrónica</p>
-              <h1 className="mt-2 max-w-3xl text-2xl font-black tracking-tight text-slate-950 sm:text-3xl">
-                Solicita tu firma electrónica
-              </h1>
-              <p className="mt-2 max-w-3xl text-sm leading-6 text-slate-600">
-                Completa datos, documentos y confirmación en un flujo guiado.
-              </p>
+      <main className="mx-auto max-w-6xl px-4 py-6 sm:px-6 sm:py-8 lg:px-8">
+        <section className="mb-6 overflow-hidden rounded-[1.75rem] bg-[#10243a] text-white shadow-xl shadow-slate-900/10">
+          <div className="grid lg:grid-cols-[minmax(0,1fr)_300px] lg:items-stretch">
+            <div className="p-6 sm:p-9 lg:p-11">
+              <p className="text-xs font-bold uppercase tracking-[0.2em] text-sky-300">Firma electrónica · OF1 Solutions</p>
+              <h1 className="mt-5 max-w-2xl text-3xl font-semibold leading-tight tracking-tight sm:text-5xl">Solicita tu firma con claridad en cada paso.</h1>
+              <p className="mt-5 max-w-xl text-sm leading-7 text-slate-200 sm:text-base">Elige la vigencia, completa tus datos y adjunta los documentos. Antes de enviar podrás revisar toda la solicitud y el valor final.</p>
+              <div className="mt-8 flex flex-wrap gap-x-5 gap-y-3 text-xs font-medium text-slate-200">
+                <span className="inline-flex items-center gap-2"><FileCheck2 size={16} className="text-sky-300" /> 4 pasos guiados</span>
+                <span className="inline-flex items-center gap-2"><ShieldCheck size={16} className="text-sky-300" /> Revisión antes de confirmar</span>
+              </div>
+              {!confirmed && <a href="#vigencia-firma" className="mt-8 inline-flex items-center gap-2 rounded-xl bg-white px-5 py-3 text-sm font-bold text-[#10243a] hover:bg-sky-100">Elegir vigencia <ArrowRight size={17} /></a>}
             </div>
-            <div className="border-t border-slate-200 bg-slate-950 p-4 text-white lg:border-l lg:border-t-0">
-              <p className="text-xs font-bold uppercase text-blue-200">Total</p>
-              <div className="mt-2 flex flex-wrap items-end gap-2">
-                {tieneDescuento && <span className="pb-1 text-sm font-semibold text-red-200 line-through">{money(precioSeleccionado?.regular_price)}</span>}
-                <strong className="text-2xl font-black">{money(totalMostrado)}</strong>
+            <div className="border-t border-white/10 bg-[#173b5a] p-6 lg:flex lg:flex-col lg:justify-center lg:border-l lg:border-t-0 lg:p-8">
+              <p className="text-xs font-bold uppercase tracking-[0.16em] text-sky-200">Tu selección</p>
+              <p className="mt-5 text-sm text-slate-200">Vigencia <strong className="block text-lg font-semibold text-white">{precioSeleccionado?.validity_display ?? form.validity}</strong></p>
+              <div className="mt-5 border-t border-white/20 pt-5">
+                <p className="text-xs text-slate-200">Total con IVA</p>
+                <div className="mt-1 flex flex-wrap items-end gap-2">
+                  <strong className="text-4xl font-semibold tracking-tight">{money(totalMostrado)}</strong>
+                  {tieneDescuento && <span className="pb-1 text-sm text-slate-300 line-through">{money(precioSeleccionado?.regular_price)}</span>}
+                </div>
               </div>
-              <div className="mt-2 flex flex-wrap gap-2">
-                <span className="rounded-full bg-emerald-400/15 px-3 py-1 text-xs font-bold text-emerald-200">IVA incluido</span>
-                {couponQuote?.applied && <span className="rounded-full bg-violet-400/15 px-3 py-1 text-xs font-bold text-violet-200">Cupón aplicado</span>}
-                {!couponQuote?.applied && tienePromocion && <span className="rounded-full bg-red-400/15 px-3 py-1 text-xs font-bold text-red-200">Promoción activa</span>}
-              </div>
-              <p className="mt-2 text-xs leading-5 text-slate-300">
-                Vigencia: <strong className="text-white">{precioSeleccionado?.validity_display ?? form.validity}</strong>
-              </p>
+              {(couponQuote?.applied || tienePromocion) && <p className="mt-4 rounded-lg bg-emerald-400/15 px-3 py-2 text-xs font-semibold text-emerald-100">{couponQuote?.applied ? 'Cupón aplicado' : 'Promoción activa'}</p>}
             </div>
           </div>
         </section>
@@ -705,17 +703,16 @@ export default function SolicitarFirmaElectronicaPage() {
               value={form.validity}
               onChange={changeValidity}
             />
-            <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
-              <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
-                <div className="flex items-center gap-2">
-                  <Tag size={17} className="text-blue-700" />
-                  <div>
-                    <p className="text-sm font-black text-slate-900">Cupón de descuento</p>
-                    <p className="text-xs text-slate-500">Aplícalo antes de confirmar tu solicitud.</p>
-                  </div>
-                </div>
-                <div className="flex flex-col gap-2 sm:flex-row lg:min-w-[28rem]">
+            <details className="group rounded-2xl border border-slate-200 bg-white shadow-sm">
+              <summary className="flex cursor-pointer list-none items-center justify-between gap-3 px-5 py-4 text-sm font-semibold text-slate-700 marker:hidden hover:text-blue-700">
+                <span className="inline-flex items-center gap-2"><Tag size={17} className="text-blue-700" /> {couponQuote?.applied ? 'Cupón aplicado' : '¿Tienes un cupón de descuento?'}</span>
+                <ArrowRight size={16} className="transition-transform group-open:rotate-90" />
+              </summary>
+              <div className="border-t border-slate-100 px-5 pb-5 pt-4">
+                <label htmlFor="codigo-cupon" className="mb-2 block text-sm text-slate-600">Aplícalo antes de confirmar tu solicitud.</label>
+                <div className="flex flex-col gap-2 sm:flex-row">
                   <input
+                    id="codigo-cupon"
                     value={couponInput}
                     onChange={(e) => {
                       setCouponInput(e.target.value.toUpperCase());
@@ -723,16 +720,16 @@ export default function SolicitarFirmaElectronicaPage() {
                       setCouponMessage('');
                       setField('coupon_code', '');
                     }}
-                    placeholder="Ingresa tu código"
+                    placeholder="Código de descuento"
                     className={`${inputClass} uppercase`}
                   />
                   <button type="button" onClick={applyCoupon} disabled={couponLoading || !couponInput.trim()} className="rounded-lg border border-blue-200 bg-blue-50 px-4 py-2 text-sm font-bold text-blue-700 hover:bg-blue-100 disabled:opacity-50">
                     {couponLoading ? 'Validando...' : 'Aplicar cupón'}
                   </button>
                 </div>
+                {couponMessage && <p role="status" className={`mt-2 text-sm ${couponQuote ? 'text-emerald-700' : 'text-red-600'}`}>{couponMessage}</p>}
               </div>
-              {couponMessage && <p className={`mt-2 text-sm ${couponQuote ? 'text-emerald-700' : 'text-red-600'}`}>{couponMessage}</p>}
-            </div>
+            </details>
           </div>
         )}
 
@@ -1479,7 +1476,7 @@ function ValidityCards({
   onChange: (value: VigenciaFirma) => void;
 }) {
   return (
-    <section className="rounded-2xl border border-slate-200 bg-slate-50 p-4">
+    <section id="vigencia-firma" className="scroll-mt-5 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
       <div className="flex flex-col gap-1 sm:flex-row sm:items-end sm:justify-between">
         <div>
           <p className="text-xs font-bold uppercase text-blue-700">Vigencia y precio</p>
@@ -1497,6 +1494,7 @@ function ValidityCards({
               key={price.validity}
               type="button"
               onClick={() => onChange(price.validity)}
+              aria-pressed={selected}
               className={`flex items-center justify-between gap-3 rounded-xl border px-3 py-3 text-left transition ${
                 selected
                   ? 'border-blue-600 bg-white shadow-sm ring-2 ring-blue-100'
