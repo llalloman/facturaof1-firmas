@@ -111,7 +111,7 @@ const loadPagoPluxAssets = (environment: 'sandbox' | 'prod'): Promise<PagoPluxDa
 };
 
 const whatsappBase = 'https://api.whatsapp.com/send/';
-const signatureTermsVersion = 'terminos-2026-08-24';
+const signatureTermsVersion = 'terminos-2026-12-20';
 const signaturePrivacyVersion = 'privacidad-2026-08-24';
 const maxDocumentSizeBytes = 15 * 1024 * 1024;
 const maxDocumentSizeMb = maxDocumentSizeBytes / 1024 / 1024;
@@ -185,14 +185,14 @@ const baseForm: SolicitudFirmaPublicPayload = {
 const steps = ['Datos personales', 'Documentos', 'Resumen', 'Confirmación'];
 
 const fallbackPreciosFirma: PrecioFirma[] = [
-  { id: 0, validity: '7_DIAS', validity_display: '7 días', regular_price: '8.00', current_price: '8.00', active: true, order: 1 },
-  { id: 0, validity: '15_DIAS', validity_display: '15 días', regular_price: '8.00', current_price: '8.00', active: true, order: 2 },
-  { id: 0, validity: '1_MES', validity_display: '30 días', regular_price: '9.00', current_price: '9.00', active: true, order: 3 },
-  { id: 0, validity: '1_ANIO', validity_display: '1 año', regular_price: '21.00', current_price: '21.00', active: true, order: 4 },
-  { id: 0, validity: '2_ANIOS', validity_display: '2 años', regular_price: '32.00', current_price: '32.00', active: true, order: 5 },
-  { id: 0, validity: '3_ANIOS', validity_display: '3 años', regular_price: '43.00', current_price: '43.00', active: true, order: 6 },
-  { id: 0, validity: '4_ANIOS', validity_display: '4 años', regular_price: '53.00', current_price: '53.00', active: true, order: 7 },
-  { id: 0, validity: '5_ANIOS', validity_display: '5 años', regular_price: '62.00', current_price: '62.00', active: true, order: 8 },
+  { id: 0, validity: '7_DIAS', validity_display: '7 días', regular_price: '8.38', current_price: '8.38', active: true, order: 1 },
+  { id: 0, validity: '15_DIAS', validity_display: '15 días', regular_price: '8.38', current_price: '8.38', active: true, order: 2 },
+  { id: 0, validity: '1_MES', validity_display: '30 días', regular_price: '9.43', current_price: '9.43', active: true, order: 3 },
+  { id: 0, validity: '1_ANIO', validity_display: '1 año', regular_price: '21.99', current_price: '21.99', active: true, order: 4 },
+  { id: 0, validity: '2_ANIOS', validity_display: '2 años', regular_price: '33.51', current_price: '33.51', active: true, order: 5 },
+  { id: 0, validity: '3_ANIOS', validity_display: '3 años', regular_price: '45.02', current_price: '45.02', active: true, order: 6 },
+  { id: 0, validity: '4_ANIOS', validity_display: '4 años', regular_price: '55.49', current_price: '55.49', active: true, order: 7 },
+  { id: 0, validity: '5_ANIOS', validity_display: '5 años', regular_price: '64.92', current_price: '64.92', active: true, order: 8 },
 ];
 
 const money = (value?: string | number) => `$${Number(value ?? 0).toFixed(2)}`;
@@ -1294,9 +1294,11 @@ function RecoveredSignatureReview({ lookup }: { lookup: PublicSignatureLookupRes
           ['Valor firma', money(lookup.payment?.base_amount || solicitud.sale_price)],
           ['Estado pago', paymentStatusLabel(lookup.payment)],
           ['Forma de pago', paymentMethodLabel(lookup.payment)],
-          ['Recargo transacción', lookup.payment ? money(lookup.payment.processing_fee) : 'Se mostrará al pagar con tarjeta'],
-          ['IVA recargo', lookup.payment ? money(lookup.payment.processing_fee_tax) : 'Se mostrará al pagar con tarjeta'],
-          ['Total tarjeta', lookup.payment ? money(lookup.payment.amount) : 'Se calculará al pagar con tarjeta'],
+          ...(Number(lookup.payment?.processing_fee || 0) > 0 ? [
+            ['Recargo de pago anterior', money(lookup.payment?.processing_fee)],
+            ['IVA de recargo anterior', money(lookup.payment?.processing_fee_tax)],
+          ] as [string, string][] : []),
+          ['Total a pagar', money(lookup.payment?.amount || solicitud.sale_price)],
           ['Autorización', paid ? lookup.payment?.authorization_code || lookup.payment?.provider_transaction_id || 'Registrada' : 'Pendiente'],
         ]} />
       </div>
@@ -1384,24 +1386,24 @@ function PayPhonePaymentModal({ payment, onClose }: { payment: PayPhoneFirmaPaym
                 <dt className="text-slate-500">Valor firma</dt>
                 <dd className="font-bold text-slate-900">{money(payment.base_amount)}</dd>
               </div>
-              <div className="flex justify-between gap-4">
-                <dt className="text-slate-500">Recargo transacción PayPhone 5%</dt>
-                <dd className="font-bold text-slate-900">{money(payment.processing_fee)}</dd>
-              </div>
-              <div className="flex justify-between gap-4">
-                <dt className="text-slate-500">IVA del recargo</dt>
-                <dd className="font-bold text-slate-900">{money(payment.processing_fee_tax)}</dd>
-              </div>
+              {Number(payment.processing_fee) > 0 && <>
+                <div className="flex justify-between gap-4">
+                  <dt className="text-slate-500">Recargo de pago anterior</dt>
+                  <dd className="font-bold text-slate-900">{money(payment.processing_fee)}</dd>
+                </div>
+                <div className="flex justify-between gap-4">
+                  <dt className="text-slate-500">IVA de recargo anterior</dt>
+                  <dd className="font-bold text-slate-900">{money(payment.processing_fee_tax)}</dd>
+                </div>
+              </>}
               <div className="border-t border-slate-200 pt-3">
                 <div className="flex justify-between gap-4">
-                  <dt className="font-black text-slate-950">Total con tarjeta</dt>
+                  <dt className="font-black text-slate-950">Total a pagar</dt>
                   <dd className="text-xl font-black text-blue-700">{money(payment.amount)}</dd>
                 </div>
               </div>
             </dl>
-            <p className="mt-4 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs leading-5 text-amber-800">
-              El recargo corresponde al costo transaccional de PayPhone y se suma únicamente cuando eliges pagar con tarjeta o cuenta PayPhone.
-            </p>
+            {Number(payment.processing_fee) === 0 && <p className="mt-4 text-xs leading-5 text-slate-600">El total incluye IVA y coincide con el precio publicado para cualquier forma de pago.</p>}
           </div>
 
           <div className="min-h-[440px] rounded-xl border border-slate-200 bg-white p-4">

@@ -35,6 +35,8 @@ function AppRoutes() {
         <Route path="/solicitar-firma-electronica/pago-error" element={<FirmaPagoResultadoPage status="error" />} />
         <Route path="/terminos" element={<TerminosPage />} />
         <Route path="/privacidad" element={<PrivacidadPage />} />
+        <Route path="/terminos-y-condiciones" element={<TerminosPage />} />
+        <Route path="/politica-privacidad" element={<PrivacidadPage />} />
         <Route path="/firmas-electronicas/*" element={<AdminRedirect />} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
