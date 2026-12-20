@@ -24,6 +24,7 @@ import {
   type CuponFirmaQuote,
   type DocumentoPublicoFirma,
   type PayPhoneFirmaPaymentResponse,
+  type PagoPluxFirmaPaymentResponse,
   type PrecioFirma,
   type PublicFinalizeResponse,
   type PublicSignatureLookupResponse,
@@ -79,6 +80,26 @@ const loadPayPhoneAssets = () => {
     document.head.appendChild(script);
   });
   return payphoneAssetsPromise;
+};
+
+type PagoPluxData = { init: (data: Record<string, unknown>) => void };
+let pagoPluxAssetsPromise: Promise<PagoPluxData> | null = null;
+const loadPagoPluxAssets = (environment: 'sandbox' | 'prod'): Promise<PagoPluxData> => {
+  if (pagoPluxAssetsPromise) return pagoPluxAssetsPromise;
+  pagoPluxAssetsPromise = new Promise((resolve, reject) => {
+    const script = document.createElement('script');
+    script.src = environment === 'prod'
+      ? 'https://paybox.pagoplux.com/paybox/index_angular.js'
+      : 'https://sandbox-paybox.pagoplux.com/paybox/index_angular.js';
+    script.onload = () => {
+      const data = (window as Window & { Data?: PagoPluxData }).Data;
+      if (data) resolve(data);
+      else reject(new Error('PagoPlux no se inicializó.'));
+    };
+    script.onerror = () => reject(new Error('No se pudo cargar PagoPlux.'));
+    document.head.appendChild(script);
+  });
+  return pagoPluxAssetsPromise;
 };
 
 const whatsappBase = 'https://api.whatsapp.com/send/';
@@ -303,6 +324,8 @@ export default function SolicitarFirmaElectronicaPage() {
   const [payphoneLoading, setPayphoneLoading] = useState(false);
   const [payphoneModalOpen, setPayphoneModalOpen] = useState(false);
   const [payphonePayment, setPayphonePayment] = useState<PayPhoneFirmaPaymentResponse | null>(null);
+  const [pagoPluxLoading, setPagoPluxLoading] = useState(false);
+  const [pagoPluxPayment, setPagoPluxPayment] = useState<PagoPluxFirmaPaymentResponse | null>(null);
   const [lookupLoading, setLookupLoading] = useState(false);
   const [showLookup, setShowLookup] = useState(false);
   const [lookupForm, setLookupForm] = useState({ requestNumber: '', verification: '' });
@@ -313,6 +336,23 @@ export default function SolicitarFirmaElectronicaPage() {
     message: string;
     emailStatus?: PublicFinalizeResponse['email_status'];
   } | null>(null);
+
+  useEffect(() => {
+    if (!confirmed || !pagoPluxPayment) return;
+    const timer = window.setInterval(() => {
+      void firmasService.getPublicPaymentRequest({
+        requestNumber: confirmed.requestNumber,
+        transaction: pagoPluxPayment.client_transaction_id,
+        verification: '',
+      }).then((result) => {
+        if (result.payment?.status === 'PAID') {
+          setRecoveredLookup(result);
+          setPagoPluxPayment(null);
+        }
+      }).catch(() => {});
+    }, 3000);
+    return () => window.clearInterval(timer);
+  }, [confirmed, pagoPluxPayment]);
 
   const applyRecoveredLookup = (result: PublicSignatureLookupResponse, fallbackRequestNumber?: string) => {
     const solicitud = result.solicitud;
@@ -606,6 +646,40 @@ export default function SolicitarFirmaElectronicaPage() {
       setError(detail || 'No se pudo abrir el pago con tarjeta. Intenta nuevamente o contáctanos por WhatsApp.');
     } finally {
       setPayphoneLoading(false);
+    }
+  };
+
+  const payWithPagoPlux = async () => {
+    if (!confirmed) return;
+    setPagoPluxLoading(true);
+    setError('');
+    try {
+      const payment = await firmasService.createPagoPluxFirmaPayment(confirmed.id, confirmed.requestNumber);
+      setPagoPluxPayment(payment);
+      const sdk = await loadPagoPluxAssets(payment.pagoplux.environment);
+      sdk.init({
+        PayboxRemail: payment.pagoplux.remail,
+        PayboxSendmail: form.email,
+        PayboxRename: payment.pagoplux.rename,
+        PayboxSendname: `${form.first_name} ${form.last_name}`.trim(),
+        PayboxBase0: '0.00',
+        PayboxBase12: payment.amount,
+        PayboxDescription: `Firma electrónica ${confirmed.requestNumber} REF:${payment.client_transaction_id}`,
+        PayboxProduction: payment.pagoplux.environment === 'prod',
+        PayboxEnvironment: payment.pagoplux.environment,
+        PayboxLanguage: 'es',
+        PayboxPagoPlux: true,
+        PayboxDirection: 'Ecuador',
+        PayBoxClientPhone: form.phone,
+        PayBoxClientIdentification: form.identification,
+        PayboxExtras: payment.client_transaction_id,
+      });
+      window.setTimeout(() => document.getElementById('pay-signature')?.click(), 0);
+    } catch (err) {
+      const detail = (err as { response?: { data?: { detail?: string } } })?.response?.data?.detail;
+      setError(detail || 'No se pudo abrir PagoPlux. Intenta nuevamente.');
+    } finally {
+      setPagoPluxLoading(false);
     }
   };
 
@@ -1073,7 +1147,8 @@ export default function SolicitarFirmaElectronicaPage() {
               )}
               {shouldShowPaymentOptions && (
                 <>
-                  <PaymentInstructions whatsappUrl={whatsappUrl} onPayCard={payWithPayPhone} payingCard={payphoneLoading} />
+                  <PaymentInstructions whatsappUrl={whatsappUrl} onPayCard={payWithPayPhone} payingCard={payphoneLoading} onPayPagoPlux={payWithPagoPlux} payingPagoPlux={pagoPluxLoading} />
+                  {pagoPluxPayment && <p className="mt-3 text-sm text-blue-700" role="status">PagoPlux: esperando confirmación del pago {pagoPluxPayment.client_transaction_id}.</p>}
                   <a href={whatsappUrl} target="_blank" rel="noreferrer" className="mt-8 inline-flex items-center justify-center gap-2 rounded-lg bg-emerald-600 px-5 py-3 text-sm font-bold text-white hover:bg-emerald-700">
                     <MessageCircle size={18} />
                     Enviar captura o solicitar link de pago
@@ -1149,6 +1224,8 @@ export default function SolicitarFirmaElectronicaPage() {
           onClose={() => setPayphoneModalOpen(false)}
         />
       )}
+      <button id="pay-signature" type="button" className="hidden" aria-hidden="true">Abrir PagoPlux</button>
+      <div id="modalPaybox" />
       <PublicLegalFooter />
     </div>
   );
@@ -1315,7 +1392,7 @@ function PayPhonePaymentModal({ payment, onClose }: { payment: PayPhoneFirmaPaym
   );
 }
 
-function PaymentInstructions({ whatsappUrl, onPayCard, payingCard }: { whatsappUrl: string; onPayCard: () => void; payingCard: boolean }) {
+function PaymentInstructions({ whatsappUrl, onPayCard, payingCard, onPayPagoPlux, payingPagoPlux }: { whatsappUrl: string; onPayCard: () => void; payingCard: boolean; onPayPagoPlux: () => void; payingPagoPlux: boolean }) {
   return (
     <div className="mx-auto mt-8 max-w-5xl rounded-xl border border-slate-200 bg-slate-50 p-5 text-left">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
@@ -1379,6 +1456,9 @@ function PaymentInstructions({ whatsappUrl, onPayCard, payingCard }: { whatsappU
           <button type="button" onClick={onPayCard} disabled={payingCard} className="inline-flex items-center justify-center gap-2 rounded-lg bg-blue-600 px-4 py-2.5 text-sm font-bold text-white hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-60">
             {payingCard ? <Loader2 size={17} className="animate-spin" /> : <CreditCard size={17} />}
             {payingCard ? 'Generando pago...' : 'Pagar con tarjeta'}
+          </button>
+          <button type="button" onClick={onPayPagoPlux} disabled={payingPagoPlux} className="inline-flex items-center justify-center gap-2 rounded-lg bg-indigo-600 px-4 py-2.5 text-sm font-bold text-white hover:bg-indigo-700 disabled:opacity-60">
+            {payingPagoPlux ? 'Abriendo...' : 'Pagar con PagoPlux'}
           </button>
         </div>
       </div>

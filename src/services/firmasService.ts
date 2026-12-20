@@ -268,6 +268,15 @@ export interface PayPhoneFirmaPaymentResponse {
   box_config?: PayPhoneBoxConfig;
 }
 
+export interface PagoPluxFirmaPaymentResponse {
+  id: number;
+  provider: 'PAGOPLUX';
+  status: string;
+  amount: string;
+  client_transaction_id: string;
+  pagoplux: { remail: string; rename: string; environment: 'sandbox' | 'prod' };
+}
+
 export interface PublicSignatureLookupResponse {
   solicitud: SolicitudFirma & {
     request_type_display?: string;
@@ -394,6 +403,13 @@ export const firmasService = {
 
   createPayPhoneFirmaBoxPayment: async (id: number, requestNumber: string): Promise<PayPhoneFirmaPaymentResponse> => {
     const { data } = await apiClient.post(`/firmas/solicitudes-publicas/${id}/payphone/cajita/`, {
+      request_number: requestNumber,
+    });
+    return data;
+  },
+
+  createPagoPluxFirmaPayment: async (id: number, requestNumber: string): Promise<PagoPluxFirmaPaymentResponse> => {
+    const { data } = await apiClient.post(`/firmas/solicitudes-publicas/${id}/pagoplux/`, {
       request_number: requestNumber,
     });
     return data;
