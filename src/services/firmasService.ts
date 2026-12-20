@@ -240,7 +240,7 @@ export interface PayPhoneBoxConfig {
   service?: number;
   tip?: number;
   currency: string;
-  storeId: string;
+  storeId?: string;
   reference?: string;
   lang?: string;
   defaultMethod?: 'card' | 'payphone';
