@@ -184,17 +184,6 @@ const baseForm: SolicitudFirmaPublicPayload = {
 
 const steps = ['Datos personales', 'Documentos', 'Resumen', 'Confirmación'];
 
-const fallbackPreciosFirma: PrecioFirma[] = [
-  { id: 0, validity: '7_DIAS', validity_display: '7 días', regular_price: '8.00', current_price: '8.00', active: true, order: 1 },
-  { id: 0, validity: '15_DIAS', validity_display: '15 días', regular_price: '8.00', current_price: '8.00', active: true, order: 2 },
-  { id: 0, validity: '1_MES', validity_display: '30 días', regular_price: '9.00', current_price: '9.00', active: true, order: 3 },
-  { id: 0, validity: '1_ANIO', validity_display: '1 año', regular_price: '21.00', current_price: '21.00', active: true, order: 4 },
-  { id: 0, validity: '2_ANIOS', validity_display: '2 años', regular_price: '32.00', current_price: '32.00', active: true, order: 5 },
-  { id: 0, validity: '3_ANIOS', validity_display: '3 años', regular_price: '43.00', current_price: '43.00', active: true, order: 6 },
-  { id: 0, validity: '4_ANIOS', validity_display: '4 años', regular_price: '53.00', current_price: '53.00', active: true, order: 7 },
-  { id: 0, validity: '5_ANIOS', validity_display: '5 años', regular_price: '62.00', current_price: '62.00', active: true, order: 8 },
-];
-
 const money = (value?: string | number) => `$${Number(value ?? 0).toFixed(2)}`;
 const paidPaymentStatuses = new Set(['PAID', 'APPROVED', 'PAGADO']);
 const isPaymentPaid = (status?: string | null) => paidPaymentStatuses.has(String(status ?? '').toUpperCase());
@@ -444,13 +433,12 @@ export default function SolicitarFirmaElectronicaPage() {
     void loadPublicSignature({ requestNumber, transaction });
   }, [searchParams, confirmed]);
 
-  const { data: preciosRemotos = [] } = useQuery({
+  const { data: preciosFirma = [], isPending: preciosCargando, isError: preciosError } = useQuery({
     queryKey: ['precios-firma-publicos'],
     queryFn: firmasService.listPreciosFirmaPublicos,
   });
-  const preciosFirma = preciosRemotos.length ? preciosRemotos : fallbackPreciosFirma;
   const precioSeleccionado = useMemo(
-    () => preciosFirma.find((item) => item.validity === form.validity) ?? fallbackPreciosFirma.find((item) => item.validity === form.validity),
+    () => preciosFirma.find((item) => item.validity === form.validity),
     [form.validity, preciosFirma],
   );
   const tienePromocion = Boolean(precioSeleccionado?.active_promotion && Number(precioSeleccionado.current_price) < Number(precioSeleccionado.regular_price));
@@ -583,6 +571,10 @@ export default function SolicitarFirmaElectronicaPage() {
     setError('');
     setInvalidFields(new Set());
     if (step === 0) {
+      if (!precioSeleccionado) {
+        setError('Espera a que carguen los precios de firma antes de continuar.');
+        return false;
+      }
       const requiredFields: Array<keyof SolicitudFirmaPublicPayload> = [
         'identification_type', 'first_name', 'last_name', 'identification',
         'fingerprint_code', 'birth_date', 'nationality', 'gender',
@@ -799,7 +791,7 @@ export default function SolicitarFirmaElectronicaPage() {
             <div className="p-6 sm:p-9 lg:p-11">
               <p className="text-xs font-bold uppercase tracking-[0.2em] text-sky-300">Firma electrónica · OF1 Solutions</p>
               <h1 className="mt-5 max-w-2xl text-3xl font-semibold leading-tight tracking-tight sm:text-5xl">Solicita tu firma con claridad en cada paso.</h1>
-              <p className="mt-5 max-w-xl text-sm leading-7 text-slate-200 sm:text-base">Elige la vigencia, completa tus datos y adjunta los documentos. Antes de enviar podrás revisar toda la solicitud y el valor final.</p>
+              <p className="mt-5 max-w-xl text-sm leading-7 text-slate-200 sm:text-base">Elige la vigencia, completa tus datos y adjunta los documentos. Antes de enviar podrás revisar el precio de la firma. Si eliges tarjeta, verás el cargo de procesamiento antes de pagar.</p>
               <div className="mt-8 flex flex-wrap gap-x-5 gap-y-3 text-xs font-medium text-slate-200">
                 <span className="inline-flex items-center gap-2"><FileCheck2 size={16} className="text-sky-300" /> 4 pasos guiados</span>
                 <span className="inline-flex items-center gap-2"><ShieldCheck size={16} className="text-sky-300" /> Revisión antes de confirmar</span>
@@ -810,9 +802,9 @@ export default function SolicitarFirmaElectronicaPage() {
               <p className="text-xs font-bold uppercase tracking-[0.16em] text-sky-200">Tu selección</p>
               <p className="mt-5 text-sm text-slate-200">Vigencia <strong className="block text-lg font-semibold text-white">{precioSeleccionado?.validity_display ?? form.validity}</strong></p>
               <div className="mt-5 border-t border-white/20 pt-5">
-                <p className="text-xs text-slate-200">Total con IVA</p>
+                <p className="text-xs text-slate-200">Precio de firma con IVA</p>
                 <div className="mt-1 flex flex-wrap items-end gap-2">
-                  <strong className="text-4xl font-semibold tracking-tight">{money(totalMostrado)}</strong>
+                  <strong className="text-4xl font-semibold tracking-tight">{totalMostrado == null ? 'Cargando precio…' : money(totalMostrado)}</strong>
                   {tieneDescuento && <span className="pb-1 text-sm text-slate-300 line-through">{money(precioSeleccionado?.regular_price)}</span>}
                 </div>
               </div>
@@ -823,6 +815,8 @@ export default function SolicitarFirmaElectronicaPage() {
 
         {!confirmed && (
           <div className="mb-4 space-y-3">
+            {preciosError && <p role="alert" className="rounded-xl bg-red-50 p-4 text-sm text-red-700">No se pudieron cargar los precios. Recarga la página para intentarlo de nuevo.</p>}
+            {preciosCargando && <p role="status" className="rounded-xl bg-blue-50 p-4 text-sm text-blue-800">Cargando precios de firma…</p>}
             <ValidityCards
               prices={preciosFirma}
               value={form.validity}
@@ -1213,7 +1207,7 @@ export default function SolicitarFirmaElectronicaPage() {
                   ['Vigencia', precioSeleccionado?.validity_display ?? form.validity],
                   ['Precio normal', money(precioSeleccionado?.regular_price)],
                   ['Cupón', form.coupon_code || 'No aplicado'],
-                  ['Total a pagar', money(totalMostrado)],
+                  ['Precio de firma', money(totalMostrado)],
                   ['IVA', 'Incluido'],
                   ['Contenedor', form.container_type],
                 ]} />
@@ -1493,7 +1487,7 @@ function PaymentInstructions({ whatsappUrl, onPayCard, payingCard, onPayPagoPlux
           </button>
         </div>
         {pagoPluxError && <p className="mt-3 text-sm text-red-700" role="alert">{pagoPluxError} <button type="button" onClick={onRetryPagoPlux} className="font-bold underline">Reintentar</button></p>}
-        {pagoPluxPrepared && <p className="mt-3 text-sm text-indigo-900">PagoPlux: precio base {money(pagoPluxPrepared.base_amount)} + cargo {money(pagoPluxPrepared.processing_fee)} + IVA del cargo {money(pagoPluxPrepared.processing_fee_tax)} = <strong>{money(pagoPluxPrepared.amount)}</strong>.</p>}
+        {pagoPluxPrepared && <p className="mt-3 text-sm text-indigo-900">PagoPlux: precio de la firma {money(pagoPluxPrepared.base_amount)} + cargo de procesamiento con PagoPlux {money(pagoPluxPrepared.processing_fee)} + IVA del cargo {money(pagoPluxPrepared.processing_fee_tax)} = <strong>{money(pagoPluxPrepared.amount)}</strong>.</p>}
       </div>
     </div>
   );
