@@ -86,18 +86,26 @@ type PagoPluxData = { init: (data: Record<string, unknown>) => void };
 let pagoPluxAssetsPromise: Promise<PagoPluxData> | null = null;
 const loadPagoPluxAssets = (environment: 'sandbox' | 'prod'): Promise<PagoPluxData> => {
   if (pagoPluxAssetsPromise) return pagoPluxAssetsPromise;
-  pagoPluxAssetsPromise = new Promise((resolve, reject) => {
+  const appendScript = (src: string) => new Promise<void>((resolve, reject) => {
     const script = document.createElement('script');
-    script.src = environment === 'prod'
-      ? 'https://paybox.pagoplux.com/paybox/index_angular.js'
-      : 'https://sandbox-paybox.pagoplux.com/paybox/index_angular.js';
-    script.onload = () => {
-      const data = (window as Window & { Data?: PagoPluxData }).Data;
-      if (data) resolve(data);
-      else reject(new Error('PagoPlux no se inicializó.'));
-    };
-    script.onerror = () => reject(new Error('No se pudo cargar PagoPlux.'));
+    script.src = src;
+    script.onload = () => resolve();
+    script.onerror = () => reject(new Error(`No se pudo cargar ${src.includes('jquery') ? 'jQuery' : 'PagoPlux'}.`));
     document.head.appendChild(script);
+  });
+  pagoPluxAssetsPromise = (async () => {
+    if (!(window as Window & { jQuery?: unknown }).jQuery) {
+      await appendScript('https://code.jquery.com/jquery-3.4.1.min.js');
+    }
+    await appendScript(environment === 'prod'
+      ? 'https://paybox.pagoplux.com/paybox/index_angular.js'
+      : 'https://sandbox-paybox.pagoplux.com/paybox/index_angular.js');
+    const data = (window as Window & { Data?: PagoPluxData }).Data;
+    if (!data?.init) throw new Error('PagoPlux no se inicializó.');
+    return data;
+  })().catch((error) => {
+    pagoPluxAssetsPromise = null;
+    throw error;
   });
   return pagoPluxAssetsPromise;
 };
@@ -655,7 +663,6 @@ export default function SolicitarFirmaElectronicaPage() {
     setError('');
     try {
       const payment = await firmasService.createPagoPluxFirmaPayment(confirmed.id, confirmed.requestNumber);
-      setPagoPluxPayment(payment);
       const sdk = await loadPagoPluxAssets(payment.pagoplux.environment);
       sdk.init({
         PayboxRemail: payment.pagoplux.remail,
@@ -674,10 +681,14 @@ export default function SolicitarFirmaElectronicaPage() {
         PayBoxClientIdentification: form.identification,
         PayboxExtras: payment.client_transaction_id,
       });
-      window.setTimeout(() => document.getElementById('pay-signature')?.click(), 0);
+      const payButton = document.getElementById('pay');
+      if (!payButton) throw new Error('No se encontró el botón de PagoPlux.');
+      window.setTimeout(() => payButton.click(), 0);
+      setPagoPluxPayment(payment);
     } catch (err) {
+      setPagoPluxPayment(null);
       const detail = (err as { response?: { data?: { detail?: string } } })?.response?.data?.detail;
-      setError(detail || 'No se pudo abrir PagoPlux. Intenta nuevamente.');
+      setError(detail || (err as Error).message || 'No se pudo abrir PagoPlux. Intenta nuevamente.');
     } finally {
       setPagoPluxLoading(false);
     }
@@ -1224,7 +1235,7 @@ export default function SolicitarFirmaElectronicaPage() {
           onClose={() => setPayphoneModalOpen(false)}
         />
       )}
-      <button id="pay-signature" type="button" className="hidden" aria-hidden="true">Abrir PagoPlux</button>
+      <button id="pay" type="button" className="hidden" aria-hidden="true">Abrir PagoPlux</button>
       <div id="modalPaybox" />
       <PublicLegalFooter />
     </div>
