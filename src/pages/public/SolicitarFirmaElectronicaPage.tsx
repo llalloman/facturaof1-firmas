@@ -334,6 +334,7 @@ export default function SolicitarFirmaElectronicaPage() {
   const [payphonePayment, setPayphonePayment] = useState<PayPhoneFirmaPaymentResponse | null>(null);
   const [pagoPluxLoading, setPagoPluxLoading] = useState(false);
   const [pagoPluxPayment, setPagoPluxPayment] = useState<PagoPluxFirmaPaymentResponse | null>(null);
+  const [pagoPluxReady, setPagoPluxReady] = useState(false);
   const [lookupLoading, setLookupLoading] = useState(false);
   const [showLookup, setShowLookup] = useState(false);
   const [lookupForm, setLookupForm] = useState({ requestNumber: '', verification: '' });
@@ -660,6 +661,7 @@ export default function SolicitarFirmaElectronicaPage() {
   const payWithPagoPlux = async () => {
     if (!confirmed) return;
     setPagoPluxLoading(true);
+    setPagoPluxReady(false);
     setError('');
     try {
       const payment = await firmasService.createPagoPluxFirmaPayment(confirmed.id, confirmed.requestNumber);
@@ -683,9 +685,11 @@ export default function SolicitarFirmaElectronicaPage() {
       });
       const payButton = document.getElementById('pay');
       if (!payButton) throw new Error('No se encontró el botón de PagoPlux.');
+      setPagoPluxReady(true);
       window.setTimeout(() => payButton.click(), 0);
       setPagoPluxPayment(payment);
     } catch (err) {
+      setPagoPluxReady(false);
       setPagoPluxPayment(null);
       const detail = (err as { response?: { data?: { detail?: string } } })?.response?.data?.detail;
       setError(detail || (err as Error).message || 'No se pudo abrir PagoPlux. Intenta nuevamente.');
@@ -1159,7 +1163,7 @@ export default function SolicitarFirmaElectronicaPage() {
               {shouldShowPaymentOptions && (
                 <>
                   <PaymentInstructions whatsappUrl={whatsappUrl} onPayCard={payWithPayPhone} payingCard={payphoneLoading} onPayPagoPlux={payWithPagoPlux} payingPagoPlux={pagoPluxLoading} />
-                  {pagoPluxPayment && <p className="mt-3 text-sm text-blue-700" role="status">PagoPlux: esperando confirmación del pago {pagoPluxPayment.client_transaction_id}.</p>}
+                  {pagoPluxPayment && <p className="mt-3 text-sm text-blue-700" role="status">PagoPlux: completa el pago en la ventana de PagoPlux. Referencia: {pagoPluxPayment.client_transaction_id}.</p>}
                   <a href={whatsappUrl} target="_blank" rel="noreferrer" className="mt-8 inline-flex items-center justify-center gap-2 rounded-lg bg-emerald-600 px-5 py-3 text-sm font-bold text-white hover:bg-emerald-700">
                     <MessageCircle size={18} />
                     Enviar captura o solicitar link de pago
@@ -1235,7 +1239,7 @@ export default function SolicitarFirmaElectronicaPage() {
           onClose={() => setPayphoneModalOpen(false)}
         />
       )}
-      <button id="pay" type="button" className="hidden" aria-hidden="true">Abrir PagoPlux</button>
+      <button id="pay" type="button" className={pagoPluxReady ? 'mx-auto mt-4 flex items-center justify-center rounded-lg bg-indigo-600 px-5 py-3 text-sm font-bold text-white shadow-sm hover:bg-indigo-700' : 'hidden'} aria-hidden={!pagoPluxReady}>Continuar al pago con PagoPlux</button>
       <div id="modalPaybox" />
       <PublicLegalFooter />
     </div>
@@ -1458,15 +1462,15 @@ function PaymentInstructions({ whatsappUrl, onPayCard, payingCard, onPayPagoPlux
               <CreditCard size={18} />
             </div>
             <div>
-              <h4 className="text-sm font-black text-slate-950">Pago con tarjeta</h4>
+              <h4 className="text-sm font-black text-slate-950">Paga en línea</h4>
               <p className="mt-1 text-sm leading-6 text-slate-600">
-                Paga de forma segura con PayPhone usando tarjeta de crédito, débito o cuenta PayPhone.
+                Elige PayPhone o PagoPlux. Ambas opciones permiten pagar con tarjeta.
               </p>
             </div>
           </div>
           <button type="button" onClick={onPayCard} disabled={payingCard} className="inline-flex items-center justify-center gap-2 rounded-lg bg-blue-600 px-4 py-2.5 text-sm font-bold text-white hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-60">
             {payingCard ? <Loader2 size={17} className="animate-spin" /> : <CreditCard size={17} />}
-            {payingCard ? 'Generando pago...' : 'Pagar con tarjeta'}
+            {payingCard ? 'Abriendo PayPhone...' : 'Pagar con PayPhone'}
           </button>
           <button type="button" onClick={onPayPagoPlux} disabled={payingPagoPlux} className="inline-flex items-center justify-center gap-2 rounded-lg bg-indigo-600 px-4 py-2.5 text-sm font-bold text-white hover:bg-indigo-700 disabled:opacity-60">
             {payingPagoPlux ? 'Abriendo...' : 'Pagar con PagoPlux'}
