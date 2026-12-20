@@ -111,7 +111,7 @@ const loadPagoPluxAssets = (environment: 'sandbox' | 'prod'): Promise<PagoPluxDa
 };
 
 const whatsappBase = 'https://api.whatsapp.com/send/';
-const signatureTermsVersion = 'terminos-2026-12-20';
+const signatureTermsVersion = 'terminos-2026-12-20b';
 const signaturePrivacyVersion = 'privacidad-2026-08-24';
 const maxDocumentSizeBytes = 15 * 1024 * 1024;
 const maxDocumentSizeMb = maxDocumentSizeBytes / 1024 / 1024;
@@ -185,14 +185,14 @@ const baseForm: SolicitudFirmaPublicPayload = {
 const steps = ['Datos personales', 'Documentos', 'Resumen', 'Confirmación'];
 
 const fallbackPreciosFirma: PrecioFirma[] = [
-  { id: 0, validity: '7_DIAS', validity_display: '7 días', regular_price: '8.38', current_price: '8.38', active: true, order: 1 },
-  { id: 0, validity: '15_DIAS', validity_display: '15 días', regular_price: '8.38', current_price: '8.38', active: true, order: 2 },
-  { id: 0, validity: '1_MES', validity_display: '30 días', regular_price: '9.43', current_price: '9.43', active: true, order: 3 },
-  { id: 0, validity: '1_ANIO', validity_display: '1 año', regular_price: '21.99', current_price: '21.99', active: true, order: 4 },
-  { id: 0, validity: '2_ANIOS', validity_display: '2 años', regular_price: '33.51', current_price: '33.51', active: true, order: 5 },
-  { id: 0, validity: '3_ANIOS', validity_display: '3 años', regular_price: '45.02', current_price: '45.02', active: true, order: 6 },
-  { id: 0, validity: '4_ANIOS', validity_display: '4 años', regular_price: '55.49', current_price: '55.49', active: true, order: 7 },
-  { id: 0, validity: '5_ANIOS', validity_display: '5 años', regular_price: '64.92', current_price: '64.92', active: true, order: 8 },
+  { id: 0, validity: '7_DIAS', validity_display: '7 días', regular_price: '8.00', current_price: '8.00', active: true, order: 1 },
+  { id: 0, validity: '15_DIAS', validity_display: '15 días', regular_price: '8.00', current_price: '8.00', active: true, order: 2 },
+  { id: 0, validity: '1_MES', validity_display: '30 días', regular_price: '9.00', current_price: '9.00', active: true, order: 3 },
+  { id: 0, validity: '1_ANIO', validity_display: '1 año', regular_price: '21.00', current_price: '21.00', active: true, order: 4 },
+  { id: 0, validity: '2_ANIOS', validity_display: '2 años', regular_price: '32.00', current_price: '32.00', active: true, order: 5 },
+  { id: 0, validity: '3_ANIOS', validity_display: '3 años', regular_price: '43.00', current_price: '43.00', active: true, order: 6 },
+  { id: 0, validity: '4_ANIOS', validity_display: '4 años', regular_price: '53.00', current_price: '53.00', active: true, order: 7 },
+  { id: 0, validity: '5_ANIOS', validity_display: '5 años', regular_price: '62.00', current_price: '62.00', active: true, order: 8 },
 ];
 
 const money = (value?: string | number) => `$${Number(value ?? 0).toFixed(2)}`;
@@ -1177,7 +1177,7 @@ export default function SolicitarFirmaElectronicaPage() {
               )}
               {shouldShowPaymentOptions && (
                 <>
-                  <PaymentInstructions whatsappUrl={whatsappUrl} onPayCard={payWithPayPhone} payingCard={payphoneLoading} onPayPagoPlux={payWithPagoPlux} payingPagoPlux={pagoPluxLoading} pagoPluxReady={pagoPluxReady} pagoPluxError={pagoPluxError} onRetryPagoPlux={preparePagoPlux} />
+                  <PaymentInstructions whatsappUrl={whatsappUrl} onPayCard={payWithPayPhone} payingCard={payphoneLoading} onPayPagoPlux={payWithPagoPlux} payingPagoPlux={pagoPluxLoading} pagoPluxReady={pagoPluxReady} pagoPluxPrepared={pagoPluxPrepared} pagoPluxError={pagoPluxError} onRetryPagoPlux={preparePagoPlux} />
                   {pagoPluxPayment && <p className="mt-3 text-sm text-blue-700" role="status">PagoPlux: completa el pago en la ventana de PagoPlux. Referencia: {pagoPluxPayment.client_transaction_id}.</p>}
                   <a href={whatsappUrl} target="_blank" rel="noreferrer" className="mt-8 inline-flex items-center justify-center gap-2 rounded-lg bg-emerald-600 px-5 py-3 text-sm font-bold text-white hover:bg-emerald-700">
                     <MessageCircle size={18} />
@@ -1388,11 +1388,11 @@ function PayPhonePaymentModal({ payment, onClose }: { payment: PayPhoneFirmaPaym
               </div>
               {Number(payment.processing_fee) > 0 && <>
                 <div className="flex justify-between gap-4">
-                  <dt className="text-slate-500">Recargo de pago anterior</dt>
+                  <dt className="text-slate-500">Cargo de PayPhone</dt>
                   <dd className="font-bold text-slate-900">{money(payment.processing_fee)}</dd>
                 </div>
                 <div className="flex justify-between gap-4">
-                  <dt className="text-slate-500">IVA de recargo anterior</dt>
+                  <dt className="text-slate-500">IVA del cargo</dt>
                   <dd className="font-bold text-slate-900">{money(payment.processing_fee_tax)}</dd>
                 </div>
               </>}
@@ -1403,7 +1403,7 @@ function PayPhonePaymentModal({ payment, onClose }: { payment: PayPhoneFirmaPaym
                 </div>
               </div>
             </dl>
-            {Number(payment.processing_fee) === 0 && <p className="mt-4 text-xs leading-5 text-slate-600">El total incluye IVA y coincide con el precio publicado para cualquier forma de pago.</p>}
+            <p className="mt-4 text-xs leading-5 text-slate-600">El precio base incluye IVA. El total añade el cargo de procesamiento de PayPhone y su IVA.</p>
           </div>
 
           <div className="min-h-[440px] rounded-xl border border-slate-200 bg-white p-4">
@@ -1423,7 +1423,7 @@ function PayPhonePaymentModal({ payment, onClose }: { payment: PayPhoneFirmaPaym
   );
 }
 
-function PaymentInstructions({ whatsappUrl, onPayCard, payingCard, onPayPagoPlux, payingPagoPlux, pagoPluxReady, pagoPluxError, onRetryPagoPlux }: { whatsappUrl: string; onPayCard: () => void; payingCard: boolean; onPayPagoPlux: () => void; payingPagoPlux: boolean; pagoPluxReady: boolean; pagoPluxError: string; onRetryPagoPlux: () => void }) {
+function PaymentInstructions({ whatsappUrl, onPayCard, payingCard, onPayPagoPlux, payingPagoPlux, pagoPluxReady, pagoPluxPrepared, pagoPluxError, onRetryPagoPlux }: { whatsappUrl: string; onPayCard: () => void; payingCard: boolean; onPayPagoPlux: () => void; payingPagoPlux: boolean; pagoPluxReady: boolean; pagoPluxPrepared: PagoPluxFirmaPaymentResponse | null; pagoPluxError: string; onRetryPagoPlux: () => void }) {
   return (
     <div className="mx-auto mt-8 max-w-5xl rounded-xl border border-slate-200 bg-slate-50 p-5 text-left">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
@@ -1493,6 +1493,7 @@ function PaymentInstructions({ whatsappUrl, onPayCard, payingCard, onPayPagoPlux
           </button>
         </div>
         {pagoPluxError && <p className="mt-3 text-sm text-red-700" role="alert">{pagoPluxError} <button type="button" onClick={onRetryPagoPlux} className="font-bold underline">Reintentar</button></p>}
+        {pagoPluxPrepared && <p className="mt-3 text-sm text-indigo-900">PagoPlux: precio base {money(pagoPluxPrepared.base_amount)} + cargo {money(pagoPluxPrepared.processing_fee)} + IVA del cargo {money(pagoPluxPrepared.processing_fee_tax)} = <strong>{money(pagoPluxPrepared.amount)}</strong>.</p>}
       </div>
     </div>
   );

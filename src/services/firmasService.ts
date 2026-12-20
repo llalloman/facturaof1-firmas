@@ -273,6 +273,9 @@ export interface PagoPluxFirmaPaymentResponse {
   provider: 'PAGOPLUX';
   status: string;
   amount: string;
+  base_amount: string;
+  processing_fee: string;
+  processing_fee_tax: string;
   client_transaction_id: string;
   pagoplux: { remail: string; rename: string; environment: 'sandbox' | 'prod' };
 }
